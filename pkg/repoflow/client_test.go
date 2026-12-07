@@ -3,6 +3,7 @@ package repoflow
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -67,6 +68,76 @@ func TestAPIErrorsError(t *testing.T) {
 				t.Errorf("Error() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestAPIErrorsErrorStatusOnly(t *testing.T) {
+	e := &APIErrors{StatusCode: http.StatusNotFound}
+	if got, want := e.Error(), "api error: status 404 (Not Found)"; got != want {
+		t.Errorf("Error() = %q, want %q", got, want)
+	}
+}
+
+func TestDoRequestErrorStatusCode(t *testing.T) {
+	tests := []struct {
+		name     string
+		status   int
+		body     string
+		wantErrs int
+	}{
+		{"json errors", http.StatusNotFound, `{"errors":["repository not found"]}`, 1},
+		{"empty body", http.StatusNotFound, ``, 0},
+		{"non json body", http.StatusBadGateway, `<html>bad gateway</html>`, 0},
+		{"empty errors list", http.StatusForbidden, `{"errors":[]}`, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv, _ := newTestServer(t, tt.status, tt.body)
+			c := NewClient(srv.URL, "")
+
+			err := c.DoRequest(http.MethodGet, "/x", nil, nil)
+			var apiErrs *APIErrors
+			if !errors.As(err, &apiErrs) {
+				t.Fatalf("expected *APIErrors, got %T (%v)", err, err)
+			}
+			if apiErrs.StatusCode != tt.status {
+				t.Errorf("StatusCode = %d, want %d", apiErrs.StatusCode, tt.status)
+			}
+			if len(apiErrs.Errors) != tt.wantErrs {
+				t.Errorf("Errors = %v, want %d item(s)", apiErrs.Errors, tt.wantErrs)
+			}
+		})
+	}
+}
+
+func TestIsNotFound(t *testing.T) {
+	notFound := &APIErrors{StatusCode: http.StatusNotFound, Errors: []string{"not found"}}
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"nil", nil, false},
+		{"not found", notFound, true},
+		{"wrapped not found", fmt.Errorf("get repository: %w", notFound), true},
+		{"other status", &APIErrors{StatusCode: http.StatusInternalServerError}, false},
+		{"other error", errors.New("request failed"), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsNotFound(tt.err); got != tt.want {
+				t.Errorf("IsNotFound(%v) = %t, want %t", tt.err, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestClientIsNotFound(t *testing.T) {
+	srv, _ := newTestServer(t, http.StatusNotFound, `{"errors":["repository not found"]}`)
+	c := NewClient(srv.URL, "")
+
+	if _, err := c.GetRepository("ws", "missing"); !IsNotFound(err) {
+		t.Errorf("IsNotFound(%v) = false, want true", err)
 	}
 }
 

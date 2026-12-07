@@ -161,7 +161,17 @@ func main() {
 }
 ```
 
-API errors are returned as `*repoflow.APIErrors` when RepoFlow sends error details.
+Every HTTP status >= 400 is returned as a `*repoflow.APIErrors`, with the status in
+`StatusCode` and the details sent by RepoFlow in `Errors`. Use `repoflow.IsNotFound(err)`
+to detect a missing object:
+
+```go
+repo, err := client.GetRepository("my-workspace", "npm-local")
+if repoflow.IsNotFound(err) {
+	// the repository does not exist
+}
+```
+
 See the [package documentation](https://pkg.go.dev/github.com/fe80/go-repoflow/pkg/repoflow)
 for every available call.
 
