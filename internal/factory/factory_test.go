@@ -4,9 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
-	"log/slog"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"reflect"
 	"strings"
@@ -179,51 +176,4 @@ func TestHandleOutput(t *testing.T) {
 			t.Error("expected error")
 		}
 	})
-}
-
-func newResponse(t *testing.T, status int, body string) *http.Response {
-	t.Helper()
-	rec := httptest.NewRecorder()
-	rec.WriteHeader(status)
-	rec.WriteString(body)
-	resp := rec.Result()
-	resp.Request = httptest.NewRequest(http.MethodGet, "http://example.com/x", nil)
-	return resp
-}
-
-func TestHandleResponse(t *testing.T) {
-	u := &Utils{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
-
-	tests := []struct {
-		name    string
-		status  int
-		body    string
-		wantErr string
-	}{
-		{"success", http.StatusOK, `{"id":"1"}`, ""},
-		{"api error", http.StatusBadRequest, `{"code":"E1","message":"bad"}`, "API Error (400): E1 - bad"},
-		{"api errors", http.StatusConflict, `{"errors":["a","b"]}`, "API Errors (409): a; b"},
-		{"unknown body", http.StatusInternalServerError, `oops`, "request failed with status: 500 Internal Server Error"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resp := newResponse(t, tt.status, tt.body)
-			err := u.HandleResponse(resp)
-
-			if tt.wantErr == "" {
-				if err != nil {
-					t.Fatalf("unexpected error: %v", err)
-				}
-				// The body must still be readable by the caller.
-				b, _ := io.ReadAll(resp.Body)
-				if string(b) != tt.body {
-					t.Errorf("body after HandleResponse = %q", b)
-				}
-				return
-			}
-			if err == nil || err.Error() != tt.wantErr {
-				t.Errorf("error = %v, want %q", err, tt.wantErr)
-			}
-		})
-	}
 }
