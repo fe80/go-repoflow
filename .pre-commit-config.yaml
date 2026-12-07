@@ -6,12 +6,11 @@ repos:
       - id: trailing-whitespace
       - id: end-of-file-fixer
 
-  - repo: https://github.com/golangci/golangci-lint
-    rev: v2.8.0
+  - repo: local
     hooks:
-      - id: golangci-lint
+      - id: gofmt
         name: gofmt
-        entry: gofmt -w
+        entry: gofmt -l -w
         types: [go]
         language: system
 
