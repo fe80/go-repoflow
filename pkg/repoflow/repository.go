@@ -59,7 +59,7 @@ type RepositoryOptions struct {
 type RepositoryPackages struct {
 	Total    int                  `json:"total"`
 	Offset   int                  `json:"offset"`
-	Limit    int                  `json:"int"`
+	Limit    int                  `json:"limit"`
 	Packages []*PackageRepository `json:"packages"`
 }
 

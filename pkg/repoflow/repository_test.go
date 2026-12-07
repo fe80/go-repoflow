@@ -233,6 +233,25 @@ func TestGetRepositoryDecoding(t *testing.T) {
 	}
 }
 
+func TestListRepositoryPackagesDecoding(t *testing.T) {
+	srv, _ := newTestServer(t, http.StatusOK, `{
+		"total":120,"offset":50,"limit":50,
+		"packages":[{"id":"p1","name":"left-pad"},{"id":"p2","name":"lodash"}]
+	}`)
+	c := NewClient(srv.URL, "tok")
+
+	got, err := c.ListRepositoryPackages("ws", "repo")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got.Total != 120 || got.Offset != 50 || got.Limit != 50 {
+		t.Errorf("pagination = total %d, offset %d, limit %d; want 120, 50, 50", got.Total, got.Offset, got.Limit)
+	}
+	if len(got.Packages) != 2 || got.Packages[1].Name != "lodash" {
+		t.Errorf("packages = %+v", got.Packages)
+	}
+}
+
 func TestRepositoryAPIError(t *testing.T) {
 	srv, _ := newTestServer(t, http.StatusConflict, `{"errors":["repository already exists"]}`)
 	c := NewClient(srv.URL, "tok")
