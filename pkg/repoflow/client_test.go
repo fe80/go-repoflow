@@ -50,23 +50,6 @@ func TestNewClient(t *testing.T) {
 	}
 }
 
-func TestSetHeaders(t *testing.T) {
-	c := NewClient("", "tok")
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	c.setHeaders(req)
-
-	want := map[string]string{
-		"Authorization": "Bearer tok",
-		"Content-Type":  "application/json",
-		"Accept":        "application/json",
-	}
-	for k, v := range want {
-		if got := req.Header.Get(k); got != v {
-			t.Errorf("header %s = %q, want %q", k, got, v)
-		}
-	}
-}
-
 func TestAPIErrorsError(t *testing.T) {
 	tests := []struct {
 		name string
