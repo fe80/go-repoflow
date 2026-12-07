@@ -83,6 +83,43 @@ type RepositoryVirtualOptions struct {
 	UploadLocalRepositoryId string   `json:"uploadLocalRepositoryId,omitempty"`
 }
 
+// RepositoryRemoteUpdateOptions defines the payload for updating a remote repository.
+// Nil fields are left unchanged.
+type RepositoryRemoteUpdateOptions struct {
+	Name                              *string `json:"name,omitempty"`
+	RemoteRepositoryUrl               *string `json:"remoteRepositoryUrl,omitempty"`
+	RemoteRepositoryUsername          *string `json:"remoteRepositoryUsername,omitempty"`
+	RemoteRepositoryPassword          *string `json:"remoteRepositoryPassword,omitempty"`
+	IsRemoteCacheEnabled              *bool   `json:"isRemoteCacheEnabled,omitempty"`
+	FileCacheTimeTillRevalidation     *int    `json:"fileCacheTimeTillRevalidation,omitempty"`
+	MetadataCacheTimeTillRevalidation *int    `json:"metadataCacheTimeTillRevalidation,omitempty"`
+}
+
+// RepositoryVirtualUpdateOptions defines the payload for updating a virtual repository.
+// Nil fields are left unchanged.
+type RepositoryVirtualUpdateOptions struct {
+	Name                    *string  `json:"name,omitempty"`
+	ChildRepositoryIds      []string `json:"childRepositoryIds,omitempty"`
+	UploadLocalRepositoryId *string  `json:"uploadLocalRepositoryId,omitempty"`
+}
+
+// RepositoryVisibilityOptions defines the payload for setting a repository visibility
+type RepositoryVisibilityOptions struct {
+	// Visibility is "public" or "private"
+	Visibility string `json:"visibility"`
+	// RepositoryPermissionLevel is the anonymous user level when public:
+	// "canView" (API default), "canDeploy" or "canManage"
+	RepositoryPermissionLevel string `json:"repositoryPermissionLevel,omitempty"`
+}
+
+type RepositoryVisibility struct {
+	RepositoryId              string `json:"repositoryId"`
+	WorkspaceId               string `json:"workspaceId"`
+	Visibility                string `json:"visibility"`
+	AnonymousUserId           string `json:"anonymousUserId"`
+	RepositoryPermissionLevel string `json:"repositoryPermissionLevel"`
+}
+
 type RepostotryDelete struct {
 	RepositoryId string `json:"repositoryId"`
 	Status       string `json:"status"`
@@ -166,5 +203,32 @@ func (c *Client) DeleteRepositoryContent(workspace string, id string) (*Repostot
 	var rep RepostotryDelete
 	endpoint := fmt.Sprintf("%s/%s%s/%s/content", WorkspacesEndpoint, workspace, RepositoryEndpoint, id)
 	err := c.DoRequest(http.MethodDelete, endpoint, nil, &rep)
+	return &rep, err
+}
+
+// UpdateRemoteRepository updates the settings of a remote repository
+// PATCH /1/workspaces/:workspace/repositories/:id/remote
+func (c *Client) UpdateRemoteRepository(workspace string, id string, opts RepositoryRemoteUpdateOptions) (*Repository, error) {
+	var rep Repository
+	endpoint := fmt.Sprintf("%s/%s%s/%s/remote", WorkspacesEndpoint, workspace, RepositoryEndpoint, id)
+	err := c.DoRequest(http.MethodPatch, endpoint, opts, &rep)
+	return &rep, err
+}
+
+// UpdateVirtualRepository updates the settings of a virtual repository
+// PATCH /1/workspaces/:workspace/repositories/:id/virtual
+func (c *Client) UpdateVirtualRepository(workspace string, id string, opts RepositoryVirtualUpdateOptions) (*Repository, error) {
+	var rep Repository
+	endpoint := fmt.Sprintf("%s/%s%s/%s/virtual", WorkspacesEndpoint, workspace, RepositoryEndpoint, id)
+	err := c.DoRequest(http.MethodPatch, endpoint, opts, &rep)
+	return &rep, err
+}
+
+// SetRepositoryVisibility sets a repository public or private
+// PATCH /1/workspaces/:workspace/repositories/:id/visibility
+func (c *Client) SetRepositoryVisibility(workspace string, id string, opts RepositoryVisibilityOptions) (*RepositoryVisibility, error) {
+	var rep RepositoryVisibility
+	endpoint := fmt.Sprintf("%s/%s%s/%s/visibility", WorkspacesEndpoint, workspace, RepositoryEndpoint, id)
+	err := c.DoRequest(http.MethodPatch, endpoint, opts, &rep)
 	return &rep, err
 }
