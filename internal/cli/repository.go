@@ -171,6 +171,7 @@ func RepositoryCmd(u *factory.Utils) *cobra.Command {
 	// Register sub-commands
 	repositoryCmd.AddCommand(
 		listCmd, createCmd, getCmd, deleteCmd, deleteContentCmd,
+		m.updateCmd(), m.visibilityCmd(),
 	)
 
 	return repositoryCmd
